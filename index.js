@@ -1,7 +1,5 @@
 const express = require("express");
 
-code = r'''const express = require("express");
-
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -11,7 +9,7 @@ const CHANNEL_ACCESS_TOKEN = process.env.CHANNEL_ACCESS_TOKEN;
 // 教室・Beacon設定
 // ========================================
 
-// 実際に使用しているBeaconのHWIDに合わせて変更してください。
+// 実際に使用しているBeaconのHWIDに合わせて変更してください
 const BEACON_HWID = "01902bb125";
 
 const CLASSROOM = {
@@ -20,10 +18,10 @@ const CLASSROOM = {
   hwid: BEACON_HWID,
 };
 
-// 最後のenter・stayイベントから3分経過したら退出と推定する。
+// 最後のenter・stayイベントから3分経過したら退出と推定
 const EXIT_TIMEOUT_MS = 3 * 60 * 1000;
 
-// 在室情報をサーバーのメモリに一時保存する。
+// 在室情報をサーバーのメモリに一時保存
 // Map<HWID, Map<userId, { lastSeen, lastEventType }>>
 const roomUsers = new Map();
 
@@ -34,7 +32,7 @@ app.get("/", (req, res) => {
 });
 
 /**
- * 現在の推定在室状況を確認するためのURL。
+ * 現在の推定在室状況を確認するURL
  * 例：https://あなたのRenderのURL/status
  */
 app.get("/status", (req, res) => {
@@ -50,7 +48,9 @@ app.get("/status", (req, res) => {
         userId,
         lastEventType: data.lastEventType,
         lastSeen: new Date(data.lastSeen).toISOString(),
-        elapsedSeconds: Math.floor((currentTime - data.lastSeen) / 1000),
+        elapsedSeconds: Math.floor(
+          (currentTime - data.lastSeen) / 1000
+        ),
       })),
     };
   }
@@ -66,7 +66,7 @@ app.post("/webhook", async (req, res) => {
   console.log("Webhookを受信しました");
   console.log(JSON.stringify(req.body, null, 2));
 
-  // LINEへ先に200を返す。
+  // LINEへ先に200を返す
   res.sendStatus(200);
 
   const events = req.body.events || [];
@@ -97,9 +97,9 @@ app.post("/webhook", async (req, res) => {
 });
 
 /**
- * リッチメニューまたは手入力された文字を処理する。
+ * リッチメニューまたは手入力された文字を処理する
  *
- * リッチメニューの設定：
+ * リッチメニューの設定
  * A：教室の空き状況
  * B：使い方
  */
@@ -112,7 +112,8 @@ async function handleTextMessage(event) {
   // リッチメニューA
   if (receivedText === "教室の空き状況") {
     const userCount = getActiveUserCount(CLASSROOM.hwid);
-    const status = userCount > 0 ? "利用中です" : "空いています";
+    const status =
+      userCount > 0 ? "利用中です" : "空いています";
 
     const message = [
       CLASSROOM.name,
@@ -145,19 +146,21 @@ async function handleTextMessage(event) {
     return;
   }
 
+  // その他の文字が送られた場合
   await replyMessage(
     event.replyToken,
     [
       "入力内容を確認できませんでした。",
       "",
       "リッチメニューから",
-      "「教室の空き状況」または「使い方」を選択してください。",
+      "「教室の空き状況」または",
+      "「使い方」を選択してください。",
     ].join("\n")
   );
 }
 
 /**
- * Beaconのenter・stayイベントを処理する。
+ * Beaconのenter・stayイベントを処理する
  */
 async function handleBeaconEvent(event) {
   const beaconType = event.beacon.type;
@@ -165,12 +168,16 @@ async function handleBeaconEvent(event) {
   const userId = event.source && event.source.userId;
 
   if (beaconType !== "enter" && beaconType !== "stay") {
-    console.log(`対象外のBeaconイベントです: ${beaconType}`);
+    console.log(
+      `対象外のBeaconイベントです: ${beaconType}`
+    );
     return;
   }
 
   if (!hwid || !userId) {
-    console.log("HWIDまたはUser IDを取得できませんでした");
+    console.log(
+      "HWIDまたはUser IDを取得できませんでした"
+    );
     return;
   }
 
@@ -190,7 +197,7 @@ async function handleBeaconEvent(event) {
   console.log("User ID:", userId);
   console.log("推定在室人数:", userCount);
 
-  // stayのたびに通知すると何度も届くため、enterのときだけ返信する。
+  // stayでは通知せず、enterのときだけ返信する
   if (beaconType === "enter") {
     await replyMessage(
       event.replyToken,
@@ -204,7 +211,7 @@ async function handleBeaconEvent(event) {
 }
 
 /**
- * 利用者の最終受信時刻を登録・更新する。
+ * 利用者の最終受信時刻を登録・更新する
  */
 function updateRoomUser(hwid, userId, eventType) {
   if (!roomUsers.has(hwid)) {
@@ -220,14 +227,15 @@ function updateRoomUser(hwid, userId, eventType) {
 }
 
 /**
- * 最終受信から3分以上経過した利用者を退出扱いにする。
+ * 最終受信から3分以上経過した利用者を退出扱いにする
  */
 function removeExpiredUsers() {
   const currentTime = Date.now();
 
   for (const [hwid, users] of roomUsers.entries()) {
     for (const [userId, data] of users.entries()) {
-      const elapsedTime = currentTime - data.lastSeen;
+      const elapsedTime =
+        currentTime - data.lastSeen;
 
       if (elapsedTime >= EXIT_TIMEOUT_MS) {
         users.delete(userId);
@@ -235,37 +243,47 @@ function removeExpiredUsers() {
         console.log("退出と推定しました");
         console.log("HWID:", hwid);
         console.log("User ID:", userId);
-        console.log("最終受信:", new Date(data.lastSeen).toISOString());
+        console.log(
+          "最終受信:",
+          new Date(data.lastSeen).toISOString()
+        );
       }
     }
 
     if (users.size === 0) {
       roomUsers.delete(hwid);
-      console.log(`HWID ${hwid} の推定在室人数は0人です`);
+      console.log(
+        `HWID ${hwid} の推定在室人数は0人です`
+      );
     }
   }
 }
 
 /**
- * 指定したHWIDの推定在室人数を取得する。
+ * 指定したHWIDの推定在室人数を取得する
  */
 function getActiveUserCount(hwid) {
   removeExpiredUsers();
 
   const users = roomUsers.get(hwid);
+
   return users ? users.size : 0;
 }
 
 /**
- * LINE Messaging APIで返信する。
+ * LINE Messaging APIで返信する
  */
 async function replyMessage(replyToken, text) {
   if (!CHANNEL_ACCESS_TOKEN) {
-    throw new Error("CHANNEL_ACCESS_TOKENが設定されていません");
+    throw new Error(
+      "CHANNEL_ACCESS_TOKENが設定されていません"
+    );
   }
 
   if (!replyToken) {
-    throw new Error("replyTokenを取得できませんでした");
+    throw new Error(
+      "replyTokenを取得できませんでした"
+    );
   }
 
   const response = await fetch(
@@ -290,15 +308,18 @@ async function replyMessage(replyToken, text) {
 
   if (!response.ok) {
     const errorBody = await response.text();
+
     throw new Error(
       `LINE APIエラー: ${response.status} ${errorBody}`
     );
   }
 
-  console.log("LINEメッセージの送信に成功しました");
+  console.log(
+    "LINEメッセージの送信に成功しました"
+  );
 }
 
-// 30秒ごとに退出者がいないか確認する。
+// 30秒ごとに退出者がいないか確認する
 setInterval(removeExpiredUsers, 30 * 1000);
 
 app.listen(PORT, () => {
@@ -306,11 +327,8 @@ app.listen(PORT, () => {
   console.log(`対象教室：${CLASSROOM.name}`);
   console.log(`Beacon HWID：${CLASSROOM.hwid}`);
   console.log(
-    `退出判定時間：${EXIT_TIMEOUT_MS / 60 / 1000}分`
+    `退出判定時間：${
+      EXIT_TIMEOUT_MS / 60 / 1000
+    }分`
   );
 });
-'''
-
-path = Path("/mnt/data/index.js")
-path.write_text(code, encoding="utf-8")
-print(f"作成しました: {path}")
